@@ -1,0 +1,6 @@
+mipro:
+  enabled: false
+  optimizer: dspy.MIPROv2
+  train_split: train
+  validation_split: dev
+  output_dir: experiments/mipro

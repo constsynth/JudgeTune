@@ -1,0 +1,19 @@
+generation_search_space:
+  model:
+    type: categorical
+    values:
+      - deepseek/deepseek-v4-flash
+  temperature:
+    type: float
+    low: 0.0
+    high: 0.8
+  top_p:
+    type: float
+    low: 0.4
+    high: 1.0
+  top_k:
+    type: categorical
+    values:
+      - null
+      - 10
+      - 40

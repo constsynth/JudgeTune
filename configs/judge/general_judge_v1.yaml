@@ -1,0 +1,64 @@
+judge:
+  name: general_judge_v1
+  seed: 13
+
+  task:
+    type: classification
+    valid_labels:
+      - incorrect
+      - partially_correct
+      - correct
+    label_normalization:
+      " incorrect ": incorrect
+      incorrect: incorrect
+      wrong: incorrect
+      "partially correct": partially_correct
+      partially_correct: partially_correct
+      partial: partially_correct
+      correct: correct
+      right: correct
+
+  generation:
+    provider: openrouter
+    model: deepseek/deepseek-v4-flash
+    temperature: 0.2
+    top_p: 0.9
+    top_k: null
+    max_tokens: 500
+
+  prompt:
+    prompt_id: base_classification_judge_v1
+    system_prompt_path: prompts/base/classification_judge_v1.md
+    few_shot_ids: []
+    output_schema: classification_judge_v1
+
+  metrics:
+    primary_objective: composite_v1
+    include:
+      - cohen_kappa
+      - krippendorff_alpha
+      - accuracy
+      - precision_macro
+      - recall_macro
+      - f1_macro
+      - precision_micro
+      - recall_micro
+      - f1_micro
+
+  objective:
+    name: composite_v1
+    weights:
+      cohen_kappa: 0.35
+      f1_macro: 0.30
+      krippendorff_alpha: 0.15
+      accuracy: 0.10
+      f1_micro: 0.10
+
+  penalties:
+    invalid_output_penalty: 0.10
+    parse_error_penalty: 0.10
+    cost_penalty_weight: 0.00
+    latency_penalty_weight: 0.00
+
+  cache:
+    enabled: false
