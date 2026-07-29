@@ -29,16 +29,14 @@ def main() -> None:
         "## Main Metrics",
         "",
     ]
-    for name in [
-        "cohen_kappa",
-        "krippendorff_alpha",
-        "accuracy",
-        "f1_macro",
-        "f1_micro",
+    for name in (
+        "relative_agreement",
+        "ranking_ability_score",
         "invalid_output_rate",
         "parse_error_rate",
-    ]:
-        lines.append(f"- {name}: {metrics.get(name, 0.0):.6f}")
+    ):
+        if name in metrics:
+            lines.append(f"- {name}: {metrics[name]:.6f}")
 
     output_path = Path(args.output) if args.output else summary_path.with_suffix(".md")
     output_path.write_text("\n".join(lines) + "\n", encoding="utf-8")

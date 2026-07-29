@@ -48,6 +48,7 @@ def evaluate_generation_config(
         y_true=y_true,
         y_pred=y_pred,
         valid_labels=judge_config.task.valid_labels,
+        assessor_agreement=judge_config.task.assessor_agreement,
     )
     parse_errors = sum(1 for prediction in predictions if prediction.parse_error)
     metrics["parse_error_rate"] = parse_errors / len(predictions) if predictions else 0.0

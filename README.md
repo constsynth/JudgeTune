@@ -7,7 +7,7 @@ The MVP supports:
 - structured judge configs in YAML;
 - LLM calls through `langchain-openai` against OpenRouter;
 - robust JSON extraction and output validation;
-- classification metrics, including Cohen's kappa, macro/micro metrics, and Krippendorff's alpha;
+- judge quality metrics for relative assessor agreement and pairwise ranking ability;
 - configurable composite objective;
 - Optuna optimization of generation parameters;
 - experiment artifacts for predictions, errors, metrics, and metadata.
