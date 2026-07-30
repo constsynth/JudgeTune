@@ -11,7 +11,7 @@ import optuna
 
 from judge_optimizer.artifacts import build_error_analysis, save_predictions, write_json, write_jsonl
 from judge_optimizer.config import JudgeConfig, load_structured_file
-from judge_optimizer.data import gold_labels
+from judge_optimizer.data import assessor_labels, gold_labels
 from judge_optimizer.evaluation import run_judge
 from judge_optimizer.judges.langchain_openrouter import LangChainOpenRouterJudge
 from judge_optimizer.metrics import compute_classification_metrics, compute_objective_score
@@ -48,7 +48,7 @@ def evaluate_generation_config(
         y_true=y_true,
         y_pred=y_pred,
         valid_labels=judge_config.task.valid_labels,
-        assessor_agreement=judge_config.task.assessor_agreement,
+        assessor_labels=assessor_labels(samples),
     )
     parse_errors = sum(1 for prediction in predictions if prediction.parse_error)
     metrics["parse_error_rate"] = parse_errors / len(predictions) if predictions else 0.0

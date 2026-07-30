@@ -7,7 +7,7 @@ The MVP supports:
 - structured judge configs in YAML;
 - LLM calls through `langchain-openai` against OpenRouter;
 - robust JSON extraction and output validation;
-- judge quality metrics for relative assessor agreement and pairwise ranking ability;
+- judge quality metrics for Krippendorff-alpha relative agreement and ranking ability;
 - configurable composite objective;
 - Optuna optimization of generation parameters;
 - experiment artifacts for predictions, errors, metrics, and metadata.
@@ -36,6 +36,10 @@ OPENROUTER_BASE_URL=https://openrouter.ai/api/v1
   --split dev \
   --trials 3
 ```
+
+Rows used for relative-agreement evaluation must include `assessor_labels`
+with at least two assessor labels per sample. Judge–gold and inter-assessor
+agreement are both calculated with nominal Krippendorff's alpha.
 
 For offline smoke tests:
 

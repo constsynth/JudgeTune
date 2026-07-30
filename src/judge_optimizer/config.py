@@ -22,7 +22,6 @@ class TaskConfig:
     type: str
     valid_labels: list[str]
     label_normalization: dict[str, str]
-    assessor_agreement: float
 
 
 @dataclass(frozen=True)
@@ -82,7 +81,6 @@ def load_judge_config(path: str | Path) -> JudgeConfig:
         type=task_raw["type"],
         valid_labels=list(task_raw["valid_labels"]),
         label_normalization=dict(task_raw.get("label_normalization", {})),
-        assessor_agreement=float(task_raw.get("assessor_agreement", 1.0)),
     )
 
     objective_raw = judge["objective"]

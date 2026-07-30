@@ -4,9 +4,6 @@ judge:
 
   task:
     type: classification
-    # The fixture contains one aggregated gold label per sample, so no separate
-    # inter-assessor study is available and the reference agreement is explicit.
-    assessor_agreement: 1.0
     valid_labels:
       - incorrect
       - partially_correct
