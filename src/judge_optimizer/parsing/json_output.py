@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import math
 import re
 from typing import Any
 
@@ -40,6 +41,10 @@ def parse_judge_response(
     valid_labels: set[str],
     label_normalization: dict[str, str] | None = None,
     latency_seconds: float | None = None,
+    require_label: bool = True,
+    require_score: bool = False,
+    score_min: float | None = None,
+    score_max: float | None = None,
 ) -> JudgePrediction:
     label_normalization = label_normalization or {}
     try:
@@ -57,21 +62,39 @@ def parse_judge_response(
             latency_seconds=latency_seconds,
         )
 
+    parse_error = None
     label = normalize_label(parsed.get("label"), label_normalization)
-    if label is None:
-        parse_error = "missing_label"
-    elif label not in valid_labels:
-        parse_error = f"invalid_label:{label}"
+    if require_label:
+        if label is None:
+            parse_error = "missing_label"
+        elif label not in valid_labels:
+            parse_error = f"invalid_label:{label}"
+            label = None
     else:
-        parse_error = None
+        label = None
 
-    score = parsed.get("score")
-    if score is not None:
+    raw_score = parsed.get("score")
+    score = None
+    if raw_score is None:
+        if require_score:
+            parse_error = parse_error or "missing_score"
+    else:
         try:
-            score = float(score)
+            if isinstance(raw_score, bool):
+                raise TypeError
+            score = float(raw_score)
         except (TypeError, ValueError):
             score = None
             parse_error = parse_error or "invalid_score"
+        if score is not None and not math.isfinite(score):
+            score = None
+            parse_error = parse_error or "invalid_score"
+        if score is not None and (
+            (score_min is not None and score < score_min)
+            or (score_max is not None and score > score_max)
+        ):
+            score = None
+            parse_error = parse_error or "score_out_of_range"
 
     confidence = parsed.get("confidence")
     if confidence is not None:
@@ -83,7 +106,7 @@ def parse_judge_response(
 
     return JudgePrediction(
         sample_id=sample_id,
-        label=label if parse_error is None else None,
+        label=label if not require_label or parse_error is None else None,
         score=score,
         reasoning=parsed.get("reasoning"),
         confidence=confidence,

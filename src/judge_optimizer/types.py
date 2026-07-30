@@ -32,6 +32,39 @@ class JudgePrediction:
 
 
 @dataclass(frozen=True)
+class DegradationMetadata:
+    heuristic: str
+    source_sample_id: str
+    seed: int
+    config: dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class RankingPairInput:
+    pair_id: str
+    source_sample_id: str
+    task_description: str
+    evaluation_criteria: str
+    better_output: str
+    worse_output: str
+    reference_output: str | None = None
+    context: str | None = None
+    metadata: dict[str, Any] = field(default_factory=dict)
+    degradation: DegradationMetadata | None = None
+    split: str | None = None
+
+
+@dataclass(frozen=True)
+class RankingPairPrediction:
+    pair_id: str
+    source_sample_id: str
+    better_prediction: JudgePrediction
+    worse_prediction: JudgePrediction
+    degradation: DegradationMetadata | None = None
+    metadata: dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
 class JudgeGenerationConfig:
     provider: str
     model: str

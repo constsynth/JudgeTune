@@ -9,7 +9,7 @@ from dataclasses import replace
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from judge_optimizer.config import load_judge_config
-from judge_optimizer.data import load_jsonl_dataset
+from judge_optimizer.data import load_evaluation_dataset
 from judge_optimizer.optimization.optuna_optimizer import evaluate_generation_config
 
 
@@ -39,7 +39,11 @@ def main() -> None:
     if generation_overrides:
         generation_config = replace(generation_config, **generation_overrides)
 
-    samples = load_jsonl_dataset(args.dataset, split=args.split)
+    samples = load_evaluation_dataset(
+        args.dataset,
+        task_type=judge_config.task.type,
+        split=args.split,
+    )
     score, artifacts = evaluate_generation_config(
         samples=samples,
         judge_config=judge_config,

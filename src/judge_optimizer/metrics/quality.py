@@ -20,13 +20,14 @@ def compute_relative_agreement(
 
 
 def compute_ranking_ability_score(
-    better_scores: Sequence[float],
-    worse_scores: Sequence[float],
+    better_scores: Sequence[float | None],
+    worse_scores: Sequence[float | None],
 ) -> float:
     """Return the share of known better items that receive a higher score.
 
-    Each position describes one comparison. A pair is correct when the known
-    better item receives a strictly higher score.
+    Each position describes one comparison. A pair is correct when both scores
+    are valid and the known better item receives a strictly higher score.
+    Missing scores remain in the denominator so failed pairs are not discarded.
     """
 
     if len(better_scores) != len(worse_scores):
@@ -35,7 +36,9 @@ def compute_ranking_ability_score(
         raise ValueError("At least one ranking pair is required.")
 
     correctly_ranked = sum(
-        better_score > worse_score
+        better_score is not None
+        and worse_score is not None
+        and better_score > worse_score
         for better_score, worse_score in zip(
             better_scores,
             worse_scores,
