@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import math
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -22,6 +23,8 @@ class TaskConfig:
     type: str
     valid_labels: list[str]
     label_normalization: dict[str, str]
+    score_min: float | None = None
+    score_max: float | None = None
 
 
 @dataclass(frozen=True)
@@ -77,10 +80,31 @@ def load_judge_config(path: str | Path) -> JudgeConfig:
     )
 
     task_raw = judge["task"]
+    task_type = task_raw["type"]
+    if task_type not in {"classification", "ranking"}:
+        raise ValueError(f"Unsupported task type: {task_type!r}.")
+    valid_labels = list(task_raw.get("valid_labels", []))
+    if task_type == "classification" and not valid_labels:
+        raise ValueError("classification tasks require valid_labels.")
+    score_min = task_raw.get("score_min")
+    score_max = task_raw.get("score_max")
+    if task_type == "ranking":
+        if score_min is None or score_max is None:
+            raise ValueError("ranking tasks require score_min and score_max.")
+        if isinstance(score_min, bool) or isinstance(score_max, bool):
+            raise ValueError("ranking task score bounds must be numeric.")
+        score_min = float(score_min)
+        score_max = float(score_max)
+        if not math.isfinite(score_min) or not math.isfinite(score_max):
+            raise ValueError("ranking task score bounds must be finite.")
+        if score_min >= score_max:
+            raise ValueError("ranking task score_min must be less than score_max.")
     task = TaskConfig(
-        type=task_raw["type"],
-        valid_labels=list(task_raw["valid_labels"]),
+        type=task_type,
+        valid_labels=valid_labels,
         label_normalization=dict(task_raw.get("label_normalization", {})),
+        score_min=score_min,
+        score_max=score_max,
     )
 
     objective_raw = judge["objective"]

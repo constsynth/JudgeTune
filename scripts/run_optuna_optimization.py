@@ -8,7 +8,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from judge_optimizer.config import load_judge_config
-from judge_optimizer.data import load_jsonl_dataset
+from judge_optimizer.data import load_evaluation_dataset
 from judge_optimizer.optimization import run_optuna_optimization
 
 
@@ -23,7 +23,11 @@ def main() -> None:
     args = parser.parse_args()
 
     judge_config = load_judge_config(args.judge_config)
-    samples = load_jsonl_dataset(args.dataset, split=args.split)
+    samples = load_evaluation_dataset(
+        args.dataset,
+        task_type=judge_config.task.type,
+        split=args.split,
+    )
     summary = run_optuna_optimization(
         samples=samples,
         judge_config=judge_config,

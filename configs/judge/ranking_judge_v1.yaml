@@ -1,0 +1,41 @@
+judge:
+  name: ranking_judge_v1
+  seed: 13
+
+  task:
+    type: ranking
+    score_min: 0
+    score_max: 4
+
+  generation:
+    provider: openrouter
+    model: deepseek/deepseek-v4-flash
+    temperature: 0.2
+    top_p: 0.9
+    top_k: null
+    max_tokens: 500
+
+  prompt:
+    prompt_id: base_ranking_judge_v1
+    system_prompt_path: prompts/base/ranking_judge_v1.md
+    few_shot_ids: []
+    output_schema: ranking_judge_v1
+
+  metrics:
+    primary_objective: ranking_ability_score
+    include:
+      - ranking_ability_score
+
+  objective:
+    name: ranking_ability_score
+    weights:
+      ranking_ability_score: 1.0
+
+  penalties:
+    invalid_output_penalty: 0.10
+    parse_error_penalty: 0.10
+    cost_penalty_weight: 0.00
+    latency_penalty_weight: 0.00
+
+  cache:
+    enabled: false

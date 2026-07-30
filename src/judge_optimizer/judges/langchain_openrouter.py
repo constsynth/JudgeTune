@@ -24,6 +24,10 @@ class LangChainOpenRouterJudge:
         prompt_config: JudgePromptConfig,
         valid_labels: set[str],
         label_normalization: dict[str, str],
+        require_label: bool = True,
+        require_score: bool = False,
+        score_min: float | None = None,
+        score_max: float | None = None,
     ) -> None:
         load_dotenv()
         if generation_config.provider != "openrouter":
@@ -50,6 +54,10 @@ class LangChainOpenRouterJudge:
         self._prompt_config = prompt_config
         self._valid_labels = valid_labels
         self._label_normalization = label_normalization
+        self._require_label = require_label
+        self._require_score = require_score
+        self._score_min = score_min
+        self._score_max = score_max
 
     def predict(self, sample: JudgeInput) -> JudgePrediction:
         user_prompt = _build_user_prompt(sample)
@@ -68,6 +76,10 @@ class LangChainOpenRouterJudge:
             valid_labels=self._valid_labels,
             label_normalization=self._label_normalization,
             latency_seconds=latency_seconds,
+            require_label=self._require_label,
+            require_score=self._require_score,
+            score_min=self._score_min,
+            score_max=self._score_max,
         )
 
 
