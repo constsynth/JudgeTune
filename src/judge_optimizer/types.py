@@ -15,6 +15,7 @@ class JudgeInput:
     context: str | None = None
     metadata: dict[str, Any] = field(default_factory=dict)
     split: str | None = None
+    assessor_labels: list[str] | None = None
 
 
 @dataclass(frozen=True)

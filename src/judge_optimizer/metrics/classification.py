@@ -1,38 +1,57 @@
 from __future__ import annotations
 
-import math
 from collections import Counter
 from typing import Any
 
 import krippendorff
-import numpy as np
-from sklearn.metrics import (
-    accuracy_score,
-    cohen_kappa_score,
-    confusion_matrix,
-    precision_recall_fscore_support,
-)
+from sklearn.metrics import confusion_matrix
+
+from judge_optimizer.metrics.quality import compute_relative_agreement
 
 
-def _safe_float(value: float) -> float:
-    if value is None or math.isnan(value) or math.isinf(value):
-        return 0.0
-    return float(value)
+def _compute_nominal_krippendorff_alpha(
+    labels_by_sample: list[list[str]],
+    valid_labels: list[str],
+) -> float:
+    if not labels_by_sample:
+        raise ValueError("labels_by_sample must not be empty.")
 
+    samples_with_too_few_labels = [
+        index
+        for index, labels in enumerate(labels_by_sample)
+        if len(labels) < 2
+    ]
+    if samples_with_too_few_labels:
+        raise ValueError("Each sample must have at least two labels.")
 
-def _krippendorff_alpha(y_true: list[str], y_pred: list[str], labels: list[str]) -> float:
-    label_to_code = {label: idx for idx, label in enumerate(labels)}
-    try:
-        reliability = np.array(
-            [
-                [label_to_code[label] for label in y_true],
-                [label_to_code[label] for label in y_pred],
-            ],
-            dtype=float,
+    unknown_labels = sorted(
+        {
+            label
+            for labels in labels_by_sample
+            for label in labels
+            if label not in valid_labels
+        }
+    )
+    if unknown_labels:
+        raise ValueError(
+            "labels_by_sample contains labels outside valid_labels: "
+            f"{', '.join(unknown_labels)}"
         )
-        return _safe_float(float(krippendorff.alpha(reliability_data=reliability, level_of_measurement="nominal")))
-    except Exception:
-        return 0.0
+
+    if all(len(set(labels)) == 1 for labels in labels_by_sample):
+        return 1.0
+
+    value_counts = [
+        [labels.count(valid_label) for valid_label in valid_labels]
+        for labels in labels_by_sample
+    ]
+    return float(
+        krippendorff.alpha(
+            value_counts=value_counts,
+            value_domain=valid_labels,
+            level_of_measurement="nominal",
+        )
+    )
 
 
 def compute_classification_metrics(
@@ -40,70 +59,53 @@ def compute_classification_metrics(
     y_true: list[str],
     y_pred: list[str | None],
     valid_labels: list[str],
+    assessor_labels: list[list[str]],
 ) -> dict[str, Any]:
     if len(y_true) != len(y_pred):
         raise ValueError("y_true and y_pred must have the same length.")
+    if not y_true:
+        raise ValueError("y_true and y_pred must not be empty.")
+    if not valid_labels:
+        raise ValueError("valid_labels must not be empty.")
+    if len(assessor_labels) != len(y_true):
+        raise ValueError("assessor_labels and y_true must have the same length.")
+
+    unknown_gold_labels = sorted(set(y_true) - set(valid_labels))
+    if unknown_gold_labels:
+        raise ValueError(
+            "y_true contains labels outside valid_labels: "
+            f"{', '.join(unknown_gold_labels)}"
+        )
 
     invalid_label = "__invalid__"
     effective_labels = list(valid_labels)
     filled_pred = [label if label in valid_labels else invalid_label for label in y_pred]
     metric_labels = effective_labels + [invalid_label]
 
-    precision_macro, recall_macro, f1_macro, _ = precision_recall_fscore_support(
-        y_true,
-        filled_pred,
-        labels=effective_labels,
-        average="macro",
-        zero_division=0,
+    judge_assessor_agreement = _compute_nominal_krippendorff_alpha(
+        [
+            [gold_label, predicted_label]
+            for gold_label, predicted_label in zip(y_true, filled_pred, strict=True)
+        ],
+        metric_labels,
     )
-    precision_micro, recall_micro, f1_micro, _ = precision_recall_fscore_support(
-        y_true,
-        filled_pred,
-        labels=effective_labels,
-        average="micro",
-        zero_division=0,
+    assessor_agreement = _compute_nominal_krippendorff_alpha(
+        assessor_labels,
+        effective_labels,
     )
-    per_precision, per_recall, per_f1, per_support = precision_recall_fscore_support(
-        y_true,
-        filled_pred,
-        labels=effective_labels,
-        average=None,
-        zero_division=0,
-    )
-
-    valid_pairs = [(gold, pred) for gold, pred in zip(y_true, filled_pred, strict=True) if pred != invalid_label]
-    if valid_pairs:
-        kappa = _safe_float(float(cohen_kappa_score([p[0] for p in valid_pairs], [p[1] for p in valid_pairs], labels=effective_labels)))
-        alpha = _krippendorff_alpha([p[0] for p in valid_pairs], [p[1] for p in valid_pairs], effective_labels)
-    else:
-        kappa = 0.0
-        alpha = 0.0
-
     invalid_count = sum(1 for label in filled_pred if label == invalid_label)
     cm = confusion_matrix(y_true, filled_pred, labels=metric_labels)
 
     return {
-        "cohen_kappa": kappa,
-        "krippendorff_alpha": alpha,
-        "accuracy": _safe_float(float(accuracy_score(y_true, filled_pred))),
-        "precision_macro": _safe_float(float(precision_macro)),
-        "recall_macro": _safe_float(float(recall_macro)),
-        "f1_macro": _safe_float(float(f1_macro)),
-        "precision_micro": _safe_float(float(precision_micro)),
-        "recall_micro": _safe_float(float(recall_micro)),
-        "f1_micro": _safe_float(float(f1_micro)),
-        "invalid_output_rate": invalid_count / len(y_true) if y_true else 0.0,
+        "judge_assessor_agreement": judge_assessor_agreement,
+        "assessor_agreement": assessor_agreement,
+        "relative_agreement": compute_relative_agreement(
+            judge_assessor_agreement=judge_assessor_agreement,
+            assessor_agreement=assessor_agreement,
+        ),
+        "invalid_output_rate": invalid_count / len(y_true),
         "gold_distribution": dict(Counter(y_true)),
         "prediction_distribution": dict(Counter(filled_pred)),
-        "per_class": {
-            label: {
-                "precision": _safe_float(float(per_precision[idx])),
-                "recall": _safe_float(float(per_recall[idx])),
-                "f1": _safe_float(float(per_f1[idx])),
-                "support": int(per_support[idx]),
-            }
-            for idx, label in enumerate(effective_labels)
-        },
         "confusion_matrix": {
             "labels": metric_labels,
             "matrix": cm.astype(int).tolist(),

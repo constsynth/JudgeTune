@@ -33,26 +33,14 @@ judge:
     output_schema: classification_judge_v1
 
   metrics:
-    primary_objective: composite_v1
+    primary_objective: relative_agreement
     include:
-      - cohen_kappa
-      - krippendorff_alpha
-      - accuracy
-      - precision_macro
-      - recall_macro
-      - f1_macro
-      - precision_micro
-      - recall_micro
-      - f1_micro
+      - relative_agreement
 
   objective:
-    name: composite_v1
+    name: relative_agreement
     weights:
-      cohen_kappa: 0.35
-      f1_macro: 0.30
-      krippendorff_alpha: 0.15
-      accuracy: 0.10
-      f1_micro: 0.10
+      relative_agreement: 1.0
 
   penalties:
     invalid_output_penalty: 0.10

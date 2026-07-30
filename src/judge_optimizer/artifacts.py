@@ -47,6 +47,7 @@ def build_error_analysis(
             {
                 "sample_id": sample.sample_id,
                 "gold_label": sample.gold_label,
+                "assessor_labels": sample.assessor_labels,
                 "predicted_label": prediction.label,
                 "raw_llm_response": prediction.raw_response,
                 "parsed_output": prediction.parsed_output,
